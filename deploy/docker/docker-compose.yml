@@ -10,7 +10,7 @@
 # interface, and this stack's credentials are committed development values.
 services:
   postgres:
-    image: postgres:18@sha256:f5cbc081c25690710f3fc6f4c61a7565382bae01ca0d0f2028a53d7926b85a20
+    image: postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres_local_dev_only
@@ -966,7 +966,7 @@ services:
   # proposes the next release, and CI runs `make integration` against it,
   # which includes the guardrail proofs on litellm-guarded below.
   litellm:
-    image: ghcr.io/berriai/litellm:1.110.3@sha256:1050d2c9ca58399de9cd51df6eb503812af697717f54d2f08c1c30589c75e1f7
+    image: ghcr.io/berriai/litellm:1.111.1@sha256:83ead050a8e93842f3468a6cad3c43a0abb267915cdc84a0db8354cfd42dfd7c
     command: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
     environment:
       LITELLM_DANGEROUSLY_PERMIT_WEAK_OR_UNSET_MASTER_KEY: "true"
@@ -1003,19 +1003,19 @@ services:
   # library, so there is no further image to build or pin. All three must use
   # the same digest as litellm above.
   mock-llm:
-    image: ghcr.io/berriai/litellm:1.110.3@sha256:1050d2c9ca58399de9cd51df6eb503812af697717f54d2f08c1c30589c75e1f7
+    image: ghcr.io/berriai/litellm:1.111.1@sha256:83ead050a8e93842f3468a6cad3c43a0abb267915cdc84a0db8354cfd42dfd7c
     entrypoint: ["python", "/mock/mock_llm.py"]
     volumes:
       - ./litellm/mock_llm.py:/mock/mock_llm.py:ro
 
   mock-mcp:
-    image: ghcr.io/berriai/litellm:1.110.3@sha256:1050d2c9ca58399de9cd51df6eb503812af697717f54d2f08c1c30589c75e1f7
+    image: ghcr.io/berriai/litellm:1.111.1@sha256:83ead050a8e93842f3468a6cad3c43a0abb267915cdc84a0db8354cfd42dfd7c
     entrypoint: ["python", "/mock/mock_mcp.py"]
     volumes:
       - ./litellm/mock_mcp.py:/mock/mock_mcp.py:ro
 
   litellm-guarded:
-    image: ghcr.io/berriai/litellm:1.110.3@sha256:1050d2c9ca58399de9cd51df6eb503812af697717f54d2f08c1c30589c75e1f7
+    image: ghcr.io/berriai/litellm:1.111.1@sha256:83ead050a8e93842f3468a6cad3c43a0abb267915cdc84a0db8354cfd42dfd7c
     command: ["--config", "/app/config.yaml", "--port", "4000"]
     depends_on:
       - pdp-mcp
