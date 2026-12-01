@@ -36,6 +36,7 @@ func clearPAPEnv(t *testing.T) {
 	t.Setenv("STRATIUM_PAP_DB_TIMEOUT", "")
 	t.Setenv("STRATIUM_PAP_DB_MAX_OPEN_CONNS", "")
 	t.Setenv("STRATIUM_PAP_OIDC_KEY_REFRESH_INTERVAL", "")
+	t.Setenv("STRATIUM_PAP_MCP_ENABLED", "")
 }
 
 func setAllPAPEnv(t *testing.T, overrides map[string]string) {
@@ -311,5 +312,27 @@ func TestLoadConfig_OIDCKeyRefresh(t *testing.T) {
 		if _, err := loadConfig(); err == nil || !strings.Contains(err.Error(), "STRATIUM_PAP_OIDC_KEY_REFRESH_INTERVAL") {
 			t.Errorf("value %q: loadConfig() error = %v, want one naming the variable", bad, err)
 		}
+	}
+}
+
+func TestLoadConfig_MCPEnabled(t *testing.T) {
+	clearPAPEnv(t)
+	setAllPAPEnv(t, nil)
+	cfg, err := loadConfig()
+	if err != nil {
+		t.Fatalf("loadConfig() error = %v", err)
+	}
+	if cfg.MCPEnabled {
+		t.Error("MCPEnabled defaults to true, want it off unless asked for")
+	}
+
+	t.Setenv("STRATIUM_PAP_MCP_ENABLED", "true")
+	if cfg, err = loadConfig(); err != nil || !cfg.MCPEnabled {
+		t.Errorf("loadConfig() = %v, %v; want true, nil", cfg.MCPEnabled, err)
+	}
+
+	t.Setenv("STRATIUM_PAP_MCP_ENABLED", "yes please")
+	if _, err := loadConfig(); err == nil || !strings.Contains(err.Error(), "STRATIUM_PAP_MCP_ENABLED") {
+		t.Errorf("loadConfig() error = %v, want one naming STRATIUM_PAP_MCP_ENABLED", err)
 	}
 }
