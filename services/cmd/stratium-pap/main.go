@@ -162,6 +162,10 @@ func run(logger *slog.Logger) error {
 		// origins the browser actually reaches. See Verifier.BrowserEndpoints.
 		IdPEndpoints: verifier.BrowserEndpoints(),
 	})
+	if cfg.MCPEnabled {
+		srv.EnableMCP()
+		logger.Info("serving the API's reads as MCP tools at /mcp (STRATIUM_PAP_MCP_ENABLED=true)")
+	}
 	httpServer := &http.Server{
 		Addr:              cfg.ListenAddr,
 		Handler:           limitBody(srv),

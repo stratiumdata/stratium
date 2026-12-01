@@ -125,6 +125,11 @@ type Config struct {
 
 	// DBMaxOpenConns caps the connection pool (store.LimitPool).
 	DBMaxOpenConns int // STRATIUM_PAP_DB_MAX_OPEN_CONNS, default 10
+
+	// MCPEnabled serves the API's reads as MCP tools at /mcp (mcp.go). Off by
+	// default: it is a second interface to this binary, and nothing should
+	// widen what the admin plane answers to without an operator saying so.
+	MCPEnabled bool // STRATIUM_PAP_MCP_ENABLED, default false
 }
 
 const defaultListenAddr = ":8080"
@@ -246,6 +251,14 @@ func loadConfig() (Config, error) {
 			return Config{}, fmt.Errorf("STRATIUM_PAP_DB_MAX_OPEN_CONNS must be an integer of at least 1, got %q", v)
 		}
 		cfg.DBMaxOpenConns = n
+	}
+
+	if v := os.Getenv("STRATIUM_PAP_MCP_ENABLED"); v != "" {
+		enabled, err := strconv.ParseBool(v)
+		if err != nil {
+			return Config{}, fmt.Errorf("STRATIUM_PAP_MCP_ENABLED must be true or false, got %q", v)
+		}
+		cfg.MCPEnabled = enabled
 	}
 
 	return cfg, nil

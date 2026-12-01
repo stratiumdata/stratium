@@ -485,6 +485,7 @@ means an intended administrator is refused entirely.
 | `STRATIUM_PAP_OIDC_KEY_REFRESH_INTERVAL` | `30s` | Least time between two fetches of the identity provider's signing keys; a duration above zero. Same meaning as the PDP's `STRATIUM_PRINCIPAL_OIDC_KEY_REFRESH_INTERVAL`: it is also the longest a newly rotated key can go unrecognised. |
 | `STRATIUM_PAP_DB_TIMEOUT` | `5s` | Database connect/ping deadline. |
 | `STRATIUM_PAP_DB_MAX_OPEN_CONNS` | `10` | Most database connections the PAP holds at once; an integer of at least 1. A request that needs one while all are in use waits. See `STRATIUM_DB_MAX_OPEN_CONNS` for how to size it against Postgres. |
+| `STRATIUM_PAP_MCP_ENABLED` | `false` | `true` serves the API's reads as MCP tools at `/mcp`, for an operator's own assistant. Off by default because it is a second interface to this component. See §5.13. |
 
 The PAP refuses a request body over 1 MiB (`413`), and closes a connection that takes more than 30 seconds to send a request or sits idle for two minutes. A policy tried through the policy test endpoint is stopped after 2 seconds. These are fixed.
 
@@ -1848,6 +1849,76 @@ secret material in it, but "who gets viewer" is a slightly bigger question once
 the audit log is readable.
 
 ---
+
+### 5.13 Reading the admin plane from an assistant (MCP)
+
+With `STRATIUM_PAP_MCP_ENABLED=true` the PAP also answers the Model Context
+Protocol at `POST /mcp`, so an operator can ask an assistant questions the
+console makes you click for: *why was this agent denied yesterday*, *what can
+this person's agents do right now*, *does this draft policy compile*.
+
+It is read-only. Each tool is one of the `GET` routes in §5.2, plus policy
+validation, which stores nothing. There is no tool that creates, changes,
+approves or revokes anything, and none can be added without a test failing
+(`TestMCPTools_EveryToolIsARead`). Approvals are left out on purpose: an
+approval counts because the person the agent acts for gave it, and a tool
+that approves would let an assistant holding that person's token give it for
+them.
+
+**Nothing about access changes.** A tool call is served by the same route
+the API serves, with the caller's own bearer token, so the role floors in
+§5.2 apply call by call: a viewer may use every tool except
+`validate_policy`, which needs an editor, exactly as `POST
+/v1/policies/validate` does. The endpoint itself needs at least the viewer
+role, so a caller without one cannot even list the tools. The tenant is the
+PAP's own; no tool takes one.
+
+| Tool | Route |
+|---|---|
+| `list_policies`, `get_policy` | `GET /v1/policies`, `GET /v1/policies/{id}` |
+| `list_policy_languages` | `GET /v1/policy-languages` |
+| `validate_policy` | `POST /v1/policies/validate` (editor) |
+| `list_agents`, `get_agent` | `GET /v1/agents`, `GET /v1/agents/{id}` |
+| `get_agent_classification_caps`, `get_agent_resource_constraints`, `get_agent_escalation` | the three `GET /v1/agents/{id}/…` routes |
+| `list_tier_overrides`, `get_tier_override` | `GET /v1/tier-overrides`, `GET /v1/tier-overrides/{id}` |
+| `list_tool_catalog`, `get_tool_catalog_entry` | `GET /v1/tool-catalog`, `GET /v1/tool-catalog/{id}` |
+| `list_resource_label_rules`, `get_resource_label_rule` | `GET /v1/resource-label-rules`, `GET /v1/resource-label-rules/{id}` |
+| `list_approvals`, `list_delegations` | `GET /v1/approvals`, `GET /v1/delegations` (`limit`, `before`) |
+| `get_principal_effective` | `GET /v1/principals/{id}/effective` |
+| `list_audit` | `GET /v1/audit` (`event_type`, `agent_id`, `before_seq`, `limit`) |
+
+A tool returns the route's own JSON. When a route refuses the call (a role
+floor, a malformed id) the tool result carries the refusal text and is marked
+as an error, so the assistant can correct itself. A paged list adds a line
+naming the `before` cursor for the next page. A result over 4 MiB is refused
+with an error asking for less, since the unpaged lists grow with the tenant.
+
+**Connecting a client.** Any MCP client that can send a bearer token works.
+With Claude Code, using a token minted as in §4.5:
+
+```bash
+claude mcp add --transport http stratium "https://$PAP/mcp" \
+  --header "Authorization: Bearer $VIEWER"
+```
+
+Operator tokens are short-lived, so a pasted token is for trying it out. For
+standing use the client has to sign in itself. The PAP supplies its half of
+that: a `401` from `/mcp` carries a `WWW-Authenticate` header pointing at
+`/.well-known/oauth-protected-resource`, which names your identity provider
+as the authorization server. The other half is in the identity provider: a
+client the assistant may use, whose tokens carry the PAP's audience and role
+claim (§4.2). That half has not been tested against any provider yet.
+
+> **Treat what the tools return as data.** A delegation's purpose and an audit
+> record's tool input were written by agents, and can contain text addressed
+> to whoever reads them. With no write tool here, the worst such text can do
+> through this endpoint is produce a wrong answer, which is the reason writes
+> are not offered.
+
+The transport is MCP's streamable HTTP with one JSON-RPC message per `POST`
+and one JSON response. There are no sessions and no event stream, so `GET
+/mcp` is `405`. A request carrying an `Origin` header other than the PAP's
+own is refused with `403`: the endpoint is for MCP clients, not for web pages.
 
 ## 6. PEP capabilities — putting an agent behind Stratium
 

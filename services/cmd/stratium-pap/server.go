@@ -302,6 +302,9 @@ type Server struct {
 	store         *store.Store
 	registry      policy.Registry
 	mux           *http.ServeMux
+	// issuer is the identity provider's issuer URL, kept for the one thing
+	// outside ui.go that publishes it: mcp.go's resource metadata.
+	issuer string
 }
 
 // NewServer wires routeTable behind authorize and returns a Server ready
@@ -329,6 +332,7 @@ func NewServer(
 	s := &Server{
 		verify: verify, roleClaim: roleClaim, approverClaim: approverClaim,
 		roles: roles, store: st, registry: registry, mux: http.NewServeMux(),
+		issuer: ui.Issuer,
 	}
 	// Registered BEFORE routeTable's own loop only for readability -- net/http
 	// resolves by pattern specificity, not registration order (Go 1.22+), so
