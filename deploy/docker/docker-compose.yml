@@ -10,7 +10,7 @@
 # interface, and this stack's credentials are committed development values.
 services:
   postgres:
-    image: postgres:18@sha256:f5cbc081c25690710f3fc6f4c61a7565382bae01ca0d0f2028a53d7926b85a20
+    image: postgres:18@sha256:64c8b0d31e4ab6ea665e8426ea406a94bf52de3c05b3a4a8bf713704eefa9328
     environment:
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres_local_dev_only
@@ -767,7 +767,7 @@ services:
   # own /dev/tcp is the available HTTP client (verified against this exact
   # image, not assumed).
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+    image: quay.io/keycloak/keycloak:26.8@sha256:b12c63c23040beff917078db3d32acfefae21383dc96362cd4b47dd7a9e3ec43
     command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
@@ -966,7 +966,7 @@ services:
   # proposes the next release, and CI runs `make integration` against it,
   # which includes the guardrail proofs on litellm-guarded below.
   litellm:
-    image: ghcr.io/berriai/litellm:1.110.3@sha256:1050d2c9ca58399de9cd51df6eb503812af697717f54d2f08c1c30589c75e1f7
+    image: ghcr.io/berriai/litellm:1.113.4@sha256:81d3e9bd0f7f2009b8da0fcf2c047f8b83b1dabbd040e62db613cb43ea597bed
     command: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
     environment:
       LITELLM_DANGEROUSLY_PERMIT_WEAK_OR_UNSET_MASTER_KEY: "true"
@@ -1003,19 +1003,19 @@ services:
   # library, so there is no further image to build or pin. All three must use
   # the same digest as litellm above.
   mock-llm:
-    image: ghcr.io/berriai/litellm:1.110.3@sha256:1050d2c9ca58399de9cd51df6eb503812af697717f54d2f08c1c30589c75e1f7
+    image: ghcr.io/berriai/litellm:1.113.4@sha256:81d3e9bd0f7f2009b8da0fcf2c047f8b83b1dabbd040e62db613cb43ea597bed
     entrypoint: ["python", "/mock/mock_llm.py"]
     volumes:
       - ./litellm/mock_llm.py:/mock/mock_llm.py:ro
 
   mock-mcp:
-    image: ghcr.io/berriai/litellm:1.110.3@sha256:1050d2c9ca58399de9cd51df6eb503812af697717f54d2f08c1c30589c75e1f7
+    image: ghcr.io/berriai/litellm:1.113.4@sha256:81d3e9bd0f7f2009b8da0fcf2c047f8b83b1dabbd040e62db613cb43ea597bed
     entrypoint: ["python", "/mock/mock_mcp.py"]
     volumes:
       - ./litellm/mock_mcp.py:/mock/mock_mcp.py:ro
 
   litellm-guarded:
-    image: ghcr.io/berriai/litellm:1.110.3@sha256:1050d2c9ca58399de9cd51df6eb503812af697717f54d2f08c1c30589c75e1f7
+    image: ghcr.io/berriai/litellm:1.113.4@sha256:81d3e9bd0f7f2009b8da0fcf2c047f8b83b1dabbd040e62db613cb43ea597bed
     command: ["--config", "/app/config.yaml", "--port", "4000"]
     depends_on:
       - pdp-mcp
