@@ -767,7 +767,7 @@ services:
   # own /dev/tcp is the available HTTP client (verified against this exact
   # image, not assumed).
   keycloak:
-    image: quay.io/keycloak/keycloak:26.8@sha256:7e66a96e4739239070aeaf72e4c5decf0f7f682cfc725b9f7ea2b336eaba38b3
+    image: quay.io/keycloak/keycloak:26.8@sha256:d4b6ba7b426d96b94d4b47d631d6eaa435c86a4857785491522aec92c51bc222
     command: ["start-dev", "--import-realm"]
     environment:
       KC_BOOTSTRAP_ADMIN_USERNAME: admin
@@ -966,7 +966,7 @@ services:
   # proposes the next release, and CI runs `make integration` against it,
   # which includes the guardrail proofs on litellm-guarded below.
   litellm:
-    image: ghcr.io/berriai/litellm:1.110.3@sha256:1050d2c9ca58399de9cd51df6eb503812af697717f54d2f08c1c30589c75e1f7
+    image: ghcr.io/berriai/litellm:1.114.2@sha256:bbd6a42197374609fba9da8ca2e4a48d96cae2c60662d94ecd4627fe3481bec3
     command: ["--config", "/etc/litellm/config.yaml", "--port", "4000"]
     environment:
       LITELLM_DANGEROUSLY_PERMIT_WEAK_OR_UNSET_MASTER_KEY: "true"
@@ -1003,19 +1003,19 @@ services:
   # library, so there is no further image to build or pin. All three must use
   # the same digest as litellm above.
   mock-llm:
-    image: ghcr.io/berriai/litellm:1.110.3@sha256:1050d2c9ca58399de9cd51df6eb503812af697717f54d2f08c1c30589c75e1f7
+    image: ghcr.io/berriai/litellm:1.114.2@sha256:bbd6a42197374609fba9da8ca2e4a48d96cae2c60662d94ecd4627fe3481bec3
     entrypoint: ["python", "/mock/mock_llm.py"]
     volumes:
       - ./litellm/mock_llm.py:/mock/mock_llm.py:ro
 
   mock-mcp:
-    image: ghcr.io/berriai/litellm:1.110.3@sha256:1050d2c9ca58399de9cd51df6eb503812af697717f54d2f08c1c30589c75e1f7
+    image: ghcr.io/berriai/litellm:1.114.2@sha256:bbd6a42197374609fba9da8ca2e4a48d96cae2c60662d94ecd4627fe3481bec3
     entrypoint: ["python", "/mock/mock_mcp.py"]
     volumes:
       - ./litellm/mock_mcp.py:/mock/mock_mcp.py:ro
 
   litellm-guarded:
-    image: ghcr.io/berriai/litellm:1.110.3@sha256:1050d2c9ca58399de9cd51df6eb503812af697717f54d2f08c1c30589c75e1f7
+    image: ghcr.io/berriai/litellm:1.114.2@sha256:bbd6a42197374609fba9da8ca2e4a48d96cae2c60662d94ecd4627fe3481bec3
     command: ["--config", "/app/config.yaml", "--port", "4000"]
     depends_on:
       - pdp-mcp
